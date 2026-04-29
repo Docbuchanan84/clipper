@@ -1,0 +1,19 @@
+[project]
+name = "clipper"
+version = "0.1.0"
+description = "Local video clipper that downloads MP4 files, obtains transcripts, and writes summaries."
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "faster-whisper>=1.1.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

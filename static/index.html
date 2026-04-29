@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Clipper</title>
+    <link rel="icon" type="image/png" href="/static/clipper-logo.png" />
+    <link rel="stylesheet" href="/static/styles.css?v=20260429-output-cleanup" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="workspace">
+        <header class="topbar">
+          <img class="app-logo" src="/static/clipper-logo.png" alt="" aria-hidden="true" />
+          <div class="brand-copy">
+            <h1>Clipper</h1>
+            <p class="subtitle">Download, archive, summarize, and open videos in mpv to mark clips visually.</p>
+          </div>
+          <div class="app-actions" aria-label="App controls">
+            <button id="resetScreenButton" class="secondary-button compact-button" type="button">Reset Screen</button>
+            <button id="closeAppButton" class="danger-button compact-button" type="button">Close App</button>
+          </div>
+        </header>
+
+        <form id="jobForm" class="job-form" autocomplete="off">
+          <section class="media-panel" aria-label="Clipper job setup">
+            <div class="field-block">
+              <label for="urlInput">Media URL</label>
+              <input id="urlInput" name="url" type="url" placeholder="https://www.youtube.com/watch?v=..." required />
+            </div>
+
+            <div class="section-block">
+              <div class="section-heading">
+                <h2>Outputs</h2>
+                <span id="outputHint" class="inline-hint">Choose at least one.</span>
+              </div>
+              <div class="option-grid compact-options">
+                <label class="check-row primary-check">
+                  <input id="downloadFullVideoInput" type="checkbox" autocomplete="off" checked />
+                  <span>Keep video</span>
+                </label>
+                <label class="check-row primary-check">
+                  <input id="saveMetadataInput" type="checkbox" autocomplete="off" checked />
+                  <span>Metadata</span>
+                </label>
+                <label class="check-row primary-check">
+                  <input id="captureTranscriptInput" type="checkbox" autocomplete="off" checked />
+                  <span>Transcript</span>
+                </label>
+                <label class="check-row primary-check">
+                  <input id="createSummaryInput" type="checkbox" autocomplete="off" checked />
+                  <span>Summary <small>requires transcript</small></span>
+                </label>
+              </div>
+              <label class="select-row">
+                Transcript source
+                <select id="transcriptSourceInput">
+                  <option value="auto">Auto reliable</option>
+                  <option value="whisper">Whisper</option>
+                  <option value="captions">YouTube captions</option>
+                </select>
+              </label>
+            </div>
+
+            <details class="preferences-panel">
+              <summary>Preferences</summary>
+              <div class="prefs-grid">
+                <label>
+                  Parent output folder
+                  <input id="outputParentInput" type="text" />
+                </label>
+                <label>
+                  Video quality
+                  <select id="videoQualityInput">
+                    <option value="best">Best available</option>
+                    <option value="1080p">1080p max</option>
+                    <option value="720p">720p max</option>
+                    <option value="480p">480p max</option>
+                  </select>
+                </label>
+                <label>
+                  Audio quality
+                  <select id="audioQualityInput">
+                    <option value="best">Best available</option>
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                  </select>
+                </label>
+                <button id="savePreferencesButton" class="secondary-button compact-button" type="button">Save Preferences</button>
+              </div>
+            </details>
+
+            <button id="submitButton" class="start-button" type="submit">Start</button>
+          </section>
+        </form>
+
+        <section id="resultPanel" class="result-panel hidden">
+          <div class="result-header">
+            <div class="output-title">
+              <h2>Outputs</h2>
+              <span id="outputDir"></span>
+            </div>
+            <div class="action-group">
+              <button id="copyFolderButton" class="secondary-button" type="button">Copy Path</button>
+              <button id="openFolderButton" class="secondary-button" type="button">Open Folder</button>
+            </div>
+          </div>
+          <div id="outputRows" class="output-rows"></div>
+        </section>
+
+        <section class="output-panel" aria-live="polite">
+          <div class="panel-header">
+            <div>
+              <h2>Run Log</h2>
+              <span id="jobId" class="job-id">No job started</span>
+            </div>
+            <span id="statusPill" class="status-pill idle"><span class="status-dot"></span><span id="statusText">Idle</span></span>
+          </div>
+          <div id="runRecord" class="run-record">Ready.</div>
+          <ol id="logList" class="log-list">
+            <li>ready</li>
+          </ol>
+        </section>
+      </section>
+    </main>
+    <script src="/static/app.js?v=20260429-output-cleanup"></script>
+  </body>
+</html>
