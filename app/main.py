@@ -299,6 +299,7 @@ def open_picker(request: PickerOpenRequest) -> dict[str, Any]:
                 "CLIPPER_API_URL": "http://127.0.0.1:8000",
                 "CLIPPER_OUTPUT_DIR": str(output_dir),
                 "CLIPPER_VIDEO_PATH": str(video_path),
+                "CLIPPER_LOG_PATH": str(output_dir / "clipper-mpv.log"),
             }
         )
         process = subprocess.Popen(

@@ -74,6 +74,7 @@ def test_picker_open_launches_mpv_with_clipper_lua_script(monkeypatch, tmp_path:
     assert f"--script={script_path}" in launched["command"]
     assert launched["env"]["CLIPPER_OUTPUT_DIR"] == str(output_dir.resolve())
     assert launched["env"]["CLIPPER_VIDEO_PATH"] == str(video_path.resolve())
+    assert launched["env"]["CLIPPER_LOG_PATH"] == str(output_dir.resolve() / "clipper-mpv.log")
 
 
 def test_picker_process_generates_clips_and_updates_manifest(monkeypatch, tmp_path: Path):
@@ -133,3 +134,13 @@ def test_start_job_requires_at_least_one_output():
 
     assert response.status_code == 400
     assert response.json()["detail"] == "Choose at least one output before starting."
+
+
+def test_picker_lua_posts_utf8_payload_without_powershell_decoding():
+    script = main.MPV_SCRIPT.read_text(encoding="utf-8")
+
+    assert "--data-binary" in script
+    assert "--fail-with-body" in script
+    assert "curl.exe" in script
+    assert "Get-Content -Raw" not in script
+    assert "Invoke-RestMethod" not in script

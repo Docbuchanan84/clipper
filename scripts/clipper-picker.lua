@@ -3,10 +3,25 @@ local utils = require "mp.utils"
 
 local api_url = os.getenv("CLIPPER_API_URL") or "http://127.0.0.1:8000"
 local output_dir = os.getenv("CLIPPER_OUTPUT_DIR") or ""
+local log_path = os.getenv("CLIPPER_LOG_PATH") or ""
 local ranges = {}
 local current_in = nil
 local overlay = mp.create_osd_overlay("ass-events")
 local process_button = { x1 = 0, y1 = 0, x2 = 0, y2 = 0 }
+
+math.randomseed(os.time())
+
+local function log_line(message)
+    if log_path == "" then
+        return
+    end
+    local file = io.open(log_path, "a")
+    if not file then
+        return
+    end
+    file:write(os.date("%Y-%m-%d %H:%M:%S "), message, "\n")
+    file:close()
+end
 
 local function ass_escape(value)
     return tostring(value):gsub("\\", "\\\\"):gsub("{", "\\{"):gsub("}", "\\}")
@@ -111,6 +126,30 @@ local function set_out()
     update_overlay()
 end
 
+local function temp_payload_path()
+    local temp_dir = os.getenv("TEMP") or os.getenv("TMP") or "."
+    local name = string.format("clipper-ranges-%d-%d.json", os.time(), math.random(100000, 999999))
+    return utils.join_path(temp_dir, name)
+end
+
+local function curl_command(command_name, payload_path, endpoint)
+    return utils.subprocess({
+        args = {
+            command_name,
+            "-sS",
+            "--fail-with-body",
+            "-X",
+            "POST",
+            "-H",
+            "Content-Type: application/json",
+            "--data-binary",
+            "@" .. payload_path,
+            endpoint,
+        },
+        cancellable = false,
+    })
+end
+
 local function post_ranges()
     if #ranges == 0 then
         mp.osd_message("No clips to process", 1.5)
@@ -129,33 +168,37 @@ local function post_ranges()
         })
     end
     local payload = utils.format_json({ output_dir = output_dir, ranges = payload_ranges })
-    local payload_path = utils.join_path(os.getenv("TEMP") or ".", "clipper-ranges-" .. tostring(utils.getpid()) .. ".json")
+    local payload_path = temp_payload_path()
     local file = io.open(payload_path, "w")
     if not file then
         mp.osd_message("Could not write clip payload", 2)
+        log_line("Could not write clip payload: " .. payload_path)
         return
     end
     file:write(payload)
     file:close()
 
     local endpoint = api_url .. "/api/picker/process"
-    local command = "$body = Get-Content -Raw -LiteralPath '" .. payload_path:gsub("'", "''") .. "'; " ..
-        "Invoke-RestMethod -Method Post -Uri '" .. endpoint:gsub("'", "''") .. "' -ContentType 'application/json' -Body $body | Out-Null"
 
     mp.osd_message("Processing " .. #ranges .. " clips...", 2)
-    local result = utils.subprocess({
-        args = { "powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", command },
-        cancellable = false,
-    })
+    log_line("Posting " .. #ranges .. " clip ranges to " .. endpoint)
+    log_line("Payload: " .. payload)
+    local result = curl_command("curl.exe", payload_path, endpoint)
+    if result.status ~= 0 then
+        log_line("curl.exe failed: status=" .. tostring(result.status) .. " stdout=" .. tostring(result.stdout or "") .. " stderr=" .. tostring(result.stderr or ""))
+        result = curl_command("curl", payload_path, endpoint)
+    end
     os.remove(payload_path)
 
     if result.status == 0 then
+        log_line("Clip processing completed.")
         mp.osd_message("Clips created in the source folder", 3)
     else
         local detail = (result.stderr or result.stdout or ""):gsub("^%s+", ""):gsub("%s+$", "")
         if detail == "" then
             detail = "Clip processing failed"
         end
+        log_line("Clip processing failed: status=" .. tostring(result.status) .. " detail=" .. detail)
         mp.osd_message(detail, 4)
     end
 end
